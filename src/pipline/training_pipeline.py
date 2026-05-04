@@ -3,9 +3,9 @@ from src.exception import MyException
 from src.logger import logging
 
 from src.components.data_ingestion import DataIngestion
-# from src.components.data_validation import DataValidation
-# from src.components.data_transformation import DataTransformation
-# from src.components.model_trainer import ModelTrainer
+from src.components.data_validation import DataValidation
+from src.components.data_transformation import DataTransformation
+from src.components.model_trainer import ModelTrainer
 # from src.components.model_evaluation import ModelEvaluation
 # from src.components.model_pusher import ModelPusher
 
@@ -17,9 +17,9 @@ from src.entity.artifact_entity import *
 class TrainPipeline:
     def __init__(self):
         self.data_ingestion_config = DataIngestionConfig()
-        # self.data_validation_config = DataValidationConfig()
-        # self.data_transformation_config = DataTransformationConfig()
-        # self.model_trainer_config = ModelTrainerConfig()
+        self.data_validation_config = DataValidationConfig()
+        self.data_transformation_config = DataTransformationConfig()
+        self.model_trainer_config = ModelTrainerConfig()
         # self.model_evaluation_config = ModelEvaluationConfig()
         # self.model_pusher_config = ModelPusherConfig()
 
@@ -40,10 +40,63 @@ class TrainPipeline:
         except Exception as e:
             raise MyException(e, sys) from e
         
+    def start_data_validation(self, data_ingestion_artifact: DataIngestionArtifact) -> DataValidationArtifact:
+        """
+        This method of TrainPipeline class is responsible for starting data validation component
+        """
+        logging.info("Entered the start_data_validation method of TrainPipeline class")
+
+        try:
+            data_validation = DataValidation(data_ingestion_artifact=data_ingestion_artifact,
+                                             data_validation_config=self.data_validation_config
+                                             )
+
+            data_validation_artifact = data_validation.initiate_data_validation()
+
+            logging.info("Performed the data validation operation")
+            logging.info("Exited the start_data_validation method of TrainPipeline class")
+
+            return data_validation_artifact
+        except Exception as e:
+            raise MyException(e, sys) from e
+        
+    def start_data_transformation(self,data_ingestion_artifact: DataIngestionArtifact,data_validation_artifact:DataValidationArtifact) -> DataTransforamtionArtifact:
+        """
+        This method of TrainPipeline class is responsible for starting data transformation component
+        """
+        try:
+            data_transformation = DataTransformation(data_ingestion_artifact=data_ingestion_artifact,
+                                                     data_transformation_config=self.data_transformation_config,
+                                                     data_validation_artifact=data_validation_artifact)
+            data_transformation_artifact = data_transformation.initiate_data_transformation()
+            return data_transformation_artifact
+        except Exception as e:
+            raise MyException(e, sys)
+        
+    def start_model_trainer(self, data_transformation_artifact: DataTransformationArtifact) -> ModelTrainerArtifact:
+        """
+        This method of TrainPipeline class is responsible for starting model trainer component
+        """
+        try:
+            model_trainer = ModelTrainer(data_transformation_artifact=data_transformation_artifact,
+                                         model_trainer_config=self.model_trainer_config)
+            model_trainer_artifact = model_trainer.initiate_model_trainer()
+            return model_trainer_artifact
+        except Exception as e:
+            raise MyException(e, sys) from e
+        
     def run_pipline(self):
         try:
             logging.info("Entered the run_pipeline method of TrainPipeline class")
+            logging.info("running the data ingestion pipline")
             data_ingestion_artifact = self.start_data_ingestion()
+            logging.info("running yhe data validation pipline")
+            data_validation_artifact = self.start_data_validation(data_ingestion_artifact)
+            logging.info("running yhe data tranformation pipline")
+            data_transformation_artifact = self.start_data_transformation(data_ingestion_artifact,data_validation_artifact)
+            logging.info("running the model trainer pipline")
+            model_trainer_artifact = self.start_model_trainer(data_transformation_artifact)
             logging.info("Exited the run_pipeline method of TrainPipeline class")
+
         except Exception as e:
             raise MyException(e, sys) from e

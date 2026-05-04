@@ -1,0 +1,9 @@
+artifact/
+src/__pycache__/
+src/data_access/__pycache__/
+src/pipline/__pycache__/
+src/configuration/__pycache__/
+logs/
+*.log
+.env
+venv/
